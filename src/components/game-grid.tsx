@@ -2,19 +2,19 @@
 
 import { cn } from "@/lib/utils";
 
-const TILE_COLORS = [
+const TILE_GRADIENTS = [
     // Row 1
-    'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-400', 'bg-purple-500', 'bg-pink-500',
+    'bg-gradient-to-br from-red-400 to-red-600', 'bg-gradient-to-br from-blue-400 to-blue-600', 'bg-gradient-to-br from-green-400 to-green-600', 'bg-gradient-to-br from-yellow-300 to-yellow-500', 'bg-gradient-to-br from-purple-400 to-purple-600', 'bg-gradient-to-br from-pink-400 to-pink-600',
     // Row 2
-    'bg-cyan-400', 'bg-orange-500', 'bg-lime-400', 'bg-rose-500', 'bg-teal-400', 'bg-fuchsia-500',
+    'bg-gradient-to-br from-cyan-300 to-cyan-500', 'bg-gradient-to-br from-orange-400 to-orange-600', 'bg-gradient-to-br from-lime-300 to-lime-500', 'bg-gradient-to-br from-rose-400 to-rose-600', 'bg-gradient-to-br from-teal-300 to-teal-500', 'bg-gradient-to-br from-fuchsia-400 to-fuchsia-600',
     // Row 3
-    'bg-sky-500', 'bg-amber-500', 'bg-emerald-500', 'bg-violet-500', 'bg-red-600', 'bg-blue-600',
+    'bg-gradient-to-br from-sky-400 to-sky-600', 'bg-gradient-to-br from-amber-400 to-amber-600', 'bg-gradient-to-br from-emerald-400 to-emerald-600', 'bg-gradient-to-br from-violet-400 to-violet-600', 'bg-gradient-to-br from-red-500 to-red-700', 'bg-gradient-to-br from-blue-500 to-blue-700',
     // Row 4
-    'bg-green-600', 'bg-yellow-500', 'bg-purple-600', 'bg-pink-600', 'bg-cyan-500', 'bg-orange-600',
+    'bg-gradient-to-br from-green-500 to-green-700', 'bg-gradient-to-br from-yellow-400 to-yellow-600', 'bg-gradient-to-br from-purple-500 to-purple-700', 'bg-gradient-to-br from-pink-500 to-pink-700', 'bg-gradient-to-br from-cyan-400 to-cyan-600', 'bg-gradient-to-br from-orange-500 to-orange-700',
     // Row 5
-    'bg-lime-500', 'bg-rose-600', 'bg-teal-500', 'bg-fuchsia-600', 'bg-sky-600', 'bg-amber-600',
+    'bg-gradient-to-br from-lime-400 to-lime-600', 'bg-gradient-to-br from-rose-500 to-rose-700', 'bg-gradient-to-br from-teal-400 to-teal-600', 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-700', 'bg-gradient-to-br from-sky-500 to-sky-700', 'bg-gradient-to-br from-amber-500 to-amber-700',
     // Row 6
-    'bg-emerald-600', 'bg-violet-600', 'bg-red-400', 'bg-blue-400', 'bg-green-400', 'bg-yellow-300',
+    'bg-gradient-to-br from-emerald-500 to-emerald-700', 'bg-gradient-to-br from-violet-500 to-violet-700', 'bg-gradient-to-br from-red-300 to-red-500', 'bg-gradient-to-br from-blue-300 to-blue-500', 'bg-gradient-to-br from-green-300 to-green-500', 'bg-gradient-to-br from-yellow-200 to-yellow-400',
 ];
 
 const TILE_SHADOWS = [
@@ -62,7 +62,7 @@ export function GameGrid({
         const isFeedback = feedbackTile?.index === index;
         const isCorrect = isFeedback && feedbackTile?.correct;
         const isIncorrect = isFeedback && !feedbackTile?.correct;
-        const colorClass = isActive ? TILE_COLORS[index % TILE_COLORS.length] : '';
+        const gradientClass = isActive ? TILE_GRADIENTS[index % TILE_GRADIENTS.length] : '';
         const shadowClass = isActive ? TILE_SHADOWS[index % TILE_SHADOWS.length] : '';
 
         return (
@@ -74,7 +74,7 @@ export function GameGrid({
             className={cn(
               "aspect-square rounded-md md:rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background",
               "bg-background/50 hover:bg-background",
-              isActive && `${colorClass} ${shadowClass} scale-105`,
+              isActive && `${gradientClass} ${shadowClass} scale-105 animate-pulse`,
               {
                 "bg-primary shadow-[0_0_20px_theme(colors.primary)]": isCorrect,
                 "bg-destructive shadow-[0_0_20px_theme(colors.destructive)] animate-pulse": isIncorrect,
