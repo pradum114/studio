@@ -35,13 +35,13 @@ export function Leaderboard() {
     const getRankClass = (rank: number) => {
         switch (rank) {
             case 1:
-                return 'bg-gradient-to-r from-amber-400 to-yellow-500 text-white shadow-[0_0_15px_rgba(251,191,36,0.6)]';
+                return 'bg-gradient-to-r from-yellow-800/40 via-yellow-600/20 to-yellow-800/40 border-yellow-500/80';
             case 2:
-                return 'bg-gradient-to-r from-slate-300 to-slate-400 text-gray-800 shadow-[0_0_15px_rgba(191,219,254,0.5)]';
+                return 'bg-gradient-to-r from-slate-600/40 via-slate-400/20 to-slate-600/40 border-slate-400/80';
             case 3:
-                return 'bg-gradient-to-r from-orange-400 to-amber-600 text-white shadow-[0_0_15px_rgba(234,179,8,0.5)]';
+                return 'bg-gradient-to-r from-orange-800/40 via-orange-600/20 to-orange-800/40 border-orange-600/80';
             default:
-                return '';
+                return 'border-transparent';
         }
     };
 
@@ -60,24 +60,24 @@ export function Leaderboard() {
 
 
     return (
-        <Card className="w-full max-w-sm md:max-w-md mt-8">
+        <Card className="w-full max-w-sm md:max-w-md mt-8 border-border/60 bg-card/80 backdrop-blur-sm">
             <CardHeader>
                 <CardTitle>Top 5 Scores</CardTitle>
             </CardHeader>
             <CardContent>
                 {isLoading && (
                     <div className="space-y-2">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
                     </div>
                 )}
                 {!isLoading && scores && (
                     <Table>
                         <TableHeader>
-                            <TableRow>
+                            <TableRow className="border-b-border/60">
                                 <TableHead className="w-[100px]">Rank</TableHead>
                                 <TableHead>Player</TableHead>
                                 <TableHead className="text-right">Score</TableHead>
@@ -85,7 +85,11 @@ export function Leaderboard() {
                         </TableHeader>
                         <TableBody>
                             {scores.map((entry, index) => (
-                                <TableRow key={entry.id} className={cn('transition-transform duration-300 hover:scale-105', getRankClass(index + 1))}>
+                                <TableRow key={entry.id} className={cn(
+                                    'transition-all duration-300 border-b',
+                                    getRankClass(index + 1),
+                                    index > 2 ? 'border-b-border/30 hover:bg-muted/30' : 'border-b-0'
+                                    )}>
                                     <TableCell className="font-bold text-lg">{getRankEmoji(index + 1)}</TableCell>
                                     <TableCell className="font-semibold">{entry.playerName}</TableCell>
                                     <TableCell className="text-right font-bold text-lg">{entry.score}</TableCell>
