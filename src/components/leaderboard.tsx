@@ -1,11 +1,12 @@
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 type LeaderboardEntry = {
     id: string;
@@ -25,7 +26,6 @@ export function Leaderboard() {
         return query(
             collection(firestore, 'leaderboard'),
             orderBy('score', 'desc'),
-            limit(5)
         );
     }, [firestore]);
 
@@ -62,45 +62,47 @@ export function Leaderboard() {
     return (
         <Card className="w-full max-w-sm md:max-w-md mt-8 border-border/60 bg-card/80 backdrop-blur-sm">
             <CardHeader>
-                <CardTitle>Top 5 Scores</CardTitle>
+                <CardTitle>Leaderboard</CardTitle>
             </CardHeader>
             <CardContent>
-                {isLoading && (
-                    <div className="space-y-2">
-                        <Skeleton className="h-10 w-full bg-muted/50" />
-                        <Skeleton className="h-10 w-full bg-muted/50" />
-                        <Skeleton className="h-10 w-full bg-muted/50" />
-                        <Skeleton className="h-10 w-full bg-muted/50" />
-                        <Skeleton className="h-10 w-full bg-muted/50" />
-                    </div>
-                )}
-                {!isLoading && scores && (
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="border-b-border/60">
-                                <TableHead className="w-[100px]">Rank</TableHead>
-                                <TableHead>Player</TableHead>
-                                <TableHead className="text-right">Score</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {scores.map((entry, index) => (
-                                <TableRow key={entry.id} className={cn(
-                                    'transition-all duration-300 border-b',
-                                    getRankClass(index + 1),
-                                    index > 2 ? 'border-b-border/30 hover:bg-muted/30' : 'border-b-0'
-                                    )}>
-                                    <TableCell className="font-bold text-lg">{getRankEmoji(index + 1)}</TableCell>
-                                    <TableCell className="font-semibold">{entry.playerName}</TableCell>
-                                    <TableCell className="text-right font-bold text-lg">{entry.score}</TableCell>
+                <ScrollArea className="h-72">
+                    {isLoading && (
+                        <div className="space-y-2 pr-4">
+                            <Skeleton className="h-10 w-full bg-muted/50" />
+                            <Skeleton className="h-10 w-full bg-muted/50" />
+                            <Skeleton className="h-10 w-full bg-muted/50" />
+                            <Skeleton className="h-10 w-full bg-muted/50" />
+                            <Skeleton className="h-10 w-full bg-muted/50" />
+                        </div>
+                    )}
+                    {!isLoading && scores && (
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="border-b-border/60">
+                                    <TableHead className="w-[100px]">Rank</TableHead>
+                                    <TableHead>Player</TableHead>
+                                    <TableHead className="text-right">Score</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-                {!isLoading && (!scores || scores.length === 0) && (
-                    <p className="text-center text-muted-foreground">No scores yet. Be the first!</p>
-                )}
+                            </TableHeader>
+                            <TableBody>
+                                {scores.map((entry, index) => (
+                                    <TableRow key={entry.id} className={cn(
+                                        'transition-all duration-300 border-b',
+                                        getRankClass(index + 1),
+                                        index > 2 ? 'border-b-border/30 hover:bg-muted/30' : 'border-b-0'
+                                        )}>
+                                        <TableCell className="font-bold text-lg">{getRankEmoji(index + 1)}</TableCell>
+                                        <TableCell className="font-semibold">{entry.playerName}</TableCell>
+                                        <TableCell className="text-right font-bold text-lg">{entry.score}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
+                    {!isLoading && (!scores || scores.length === 0) && (
+                        <p className="text-center text-muted-foreground">No scores yet. Be the first!</p>
+                    )}
+                </ScrollArea>
             </CardContent>
         </Card>
     );
