@@ -13,6 +13,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "./ui/skeleton";
+import { useFirebase } from "@/firebase";
+import { collection, serverTimestamp } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useUser, initiateAnonymousSignIn, useAuth } from "@/firebase";
+
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -29,11 +34,31 @@ export function PatternSpyGame() {
   const [feedbackTile, setFeedbackTile] = useState<{ index: number; correct: boolean } | null>(null);
   const [isClient, setIsClient] = useState(false);
 
+  const { firestore } = useFirebase();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+
   useEffect(() => {
     setIsClient(true);
-  }, []);
+    if (!isUserLoading && !user) {
+        initiateAnonymousSignIn(auth);
+    }
+  }, [isUserLoading, user, auth]);
 
   const gridSize = Math.min(6, Math.floor((level - 1) / 3) + 3);
+
+  const saveScore = useCallback(async () => {
+    if (firestore && user) {
+        const leaderboardCol = collection(firestore, 'leaderboard');
+        addDocumentNonBlocking(leaderboardCol, {
+            playerName: user.isAnonymous ? 'Anonymous' : user.displayName || 'Player',
+            score: score,
+            timestamp: serverTimestamp(),
+        });
+    }
+  }, [firestore, score, user]);
+
 
   const showSequence = useCallback(async (currentLevel: number) => {
     const currentGridSize = Math.min(6, Math.floor((currentLevel - 1) / 3) + 3);
@@ -78,6 +103,7 @@ export function PatternSpyGame() {
 
     if (!isCorrect) {
       setGameState("GAME_OVER");
+      saveScore();
       return;
     }
 
