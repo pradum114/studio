@@ -106,8 +106,13 @@ export function PatternSpyGame() {
     await sleep(500);
 
     const newSequence: number[] = [];
+    const availableTiles = Array.from({ length: currentGridSize * currentGridSize }, (_, i) => i);
+    
     for (let i = 0; i < currentSequenceLength; i++) {
-      newSequence.push(Math.floor(Math.random() * (currentGridSize * currentGridSize)));
+        if(availableTiles.length === 0) break; // Should not happen with current logic
+        const randomIndex = Math.floor(Math.random() * availableTiles.length);
+        const selectedTile = availableTiles.splice(randomIndex, 1)[0];
+        newSequence.push(selectedTile);
     }
     setSequence(newSequence);
 
