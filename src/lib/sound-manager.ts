@@ -1,6 +1,21 @@
 
 "use client";
 
+// C-Major scale frequencies for a few octaves
+const FREQUENCIES = [
+  // C4-B4
+  261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88,
+  // C5-B5
+  523.25, 587.33, 659.26, 698.46, 783.99, 880.00, 987.77,
+  // C6-B6
+  1046.50, 1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53,
+  // C7-B7
+  2093.00, 2349.32, 2637.02, 2793.83, 3135.96, 3520.00, 3951.07,
+  // C8-B8
+  4186.01, 4698.63, 5274.04, 5587.65, 6271.93, 7040.00, 7902.13
+];
+
+
 export class SoundManager {
   private audioContext: AudioContext | null = null;
   private isInitialized = false;
@@ -29,18 +44,22 @@ export class SoundManager {
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
 
-    gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + duration);
+    // ADSR-like envelope for a more musical tone
+    const now = this.audioContext.currentTime;
+    gainNode.gain.setValueAtTime(0, now);
+    gainNode.gain.linearRampToValueAtTime(0.7, now + 0.01); // Attack
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration); // Decay/Release
 
     oscillator.connect(gainNode);
     gainNode.connect(this.audioContext.destination);
 
-    oscillator.start(this.audioContext.currentTime);
-    oscillator.stop(this.audioContext.currentTime + duration);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
   }
 
-  playClick() {
-    this.playTone(880, 0.1, 'triangle');
+  playClick(index: number) {
+    const frequency = FREQUENCIES[index % FREQUENCIES.length];
+    this.playTone(frequency, 0.3, 'triangle');
   }
 
   playSuccess() {

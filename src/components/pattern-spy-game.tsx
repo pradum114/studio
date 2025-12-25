@@ -118,6 +118,7 @@ export function PatternSpyGame() {
 
     for (const tileIndex of newSequence) {
       setActiveTile(tileIndex);
+      soundManagerRef.current?.playClick(tileIndex);
       await sleep(SHOW_DURATION);
       setActiveTile(null);
       await sleep(PAUSE_DURATION);
@@ -156,7 +157,7 @@ export function PatternSpyGame() {
     if (gameState !== "INPUT") return;
     
     soundManagerRef.current?.init();
-    soundManagerRef.current?.playClick();
+    soundManagerRef.current?.playClick(index);
     
     console.log("Pattern:", sequence, "Clicked:", index);
 
