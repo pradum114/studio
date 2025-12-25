@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -23,6 +24,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
+import { useSound } from "@/hooks/use-sound";
+import Confetti from "react-confetti";
+
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -48,10 +52,16 @@ export function PatternSpyGame() {
   const [feedbackTile, setFeedbackTile] = useState<{ index: number; correct: boolean } | null>(null);
   const [isClient, setIsClient] = useState(false);
   const [scoreSaved, setScoreSaved] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+
 
   const { firestore } = useFirebase();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
+
+  const playClick = useSound("/click.mp3");
+  const playSuccess = useSound("/success.mp3");
+  const playFail = useSound("/fail.mp3");
 
 
   const form = useForm<z.infer<typeof leaderboardFormSchema>>({
@@ -116,8 +126,9 @@ export function PatternSpyGame() {
   }, [showSequence, form]);
 
   const handleGameOver = useCallback(() => {
+    playFail();
     setGameState("GAME_OVER");
-  }, []);
+  }, [playFail]);
 
   function onSubmit(values: z.infer<typeof leaderboardFormSchema>) {
     saveScore(values.playerName);
@@ -126,6 +137,7 @@ export function PatternSpyGame() {
   const handleTileClick = (index: number) => {
     if (gameState !== "INPUT") return;
 
+    playClick();
     const newPlayerSequence = [...playerSequence, index];
     setPlayerSequence(newPlayerSequence);
 
@@ -140,6 +152,9 @@ export function PatternSpyGame() {
     }
 
     if (newPlayerSequence.length === sequence.length) {
+      playSuccess();
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 2000);
       setGameState("SHOWING"); // To disable grid immediately
       const newLevel = level + 1;
       setScore((prevScore) => prevScore + level * 10);
@@ -167,6 +182,7 @@ export function PatternSpyGame() {
 
   return (
     <>
+      {showConfetti && <Confetti recycle={false} numberOfPieces={200} />}
       <GameHeader level={level} score={score} gameState={gameState} onStart={handleStart} />
       <div className="w-full max-w-sm md:max-w-md">
         <GameGrid
