@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { GameHeader } from "./game-header";
 import { GameGrid } from "./game-grid";
 import {
@@ -24,8 +24,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { useSound } from "@/hooks/use-sound";
-import Confetti from "react-confetti";
+import { SoundManager } from "@/lib/sound-manager";
 
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -52,17 +51,14 @@ export function PatternSpyGame() {
   const [feedbackTile, setFeedbackTile] = useState<{ index: number; correct: boolean } | null>(null);
   const [isClient, setIsClient] = useState(false);
   const [scoreSaved, setScoreSaved] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
   const [playerName, setPlayerName] = useState<string | null>(null);
+
+  const soundManagerRef = useRef<SoundManager | null>(null);
 
 
   const { firestore } = useFirebase();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
-
-  const playClick = useSound("/click.mp3");
-  const playSuccess = useSound("/success.mp3");
-  const playFail = useSound("/fail.mp3");
 
 
   const form = useForm<z.infer<typeof leaderboardFormSchema>>({
@@ -74,6 +70,9 @@ export function PatternSpyGame() {
 
   useEffect(() => {
     setIsClient(true);
+    if (!soundManagerRef.current) {
+      soundManagerRef.current = new SoundManager();
+    }
     if (!isUserLoading && !user) {
         initiateAnonymousSignIn(auth);
     }
@@ -122,6 +121,7 @@ export function PatternSpyGame() {
   }, []);
 
   const handleStart = useCallback(() => {
+    soundManagerRef.current?.init();
     const startLevel = 1;
     setLevel(startLevel);
     setScore(0);
@@ -131,13 +131,13 @@ export function PatternSpyGame() {
   }, [showSequence]);
 
   const handleGameOver = useCallback(() => {
-    playFail();
+    soundManagerRef.current?.playFail();
     setGameState("GAME_OVER");
     const storedName = localStorage.getItem('playerName');
     if (storedName) {
       saveScore(storedName);
     }
-  }, [playFail, saveScore]);
+  }, [saveScore]);
 
   function onSubmit(values: z.infer<typeof leaderboardFormSchema>) {
     const name = values.playerName;
@@ -148,8 +148,10 @@ export function PatternSpyGame() {
 
   const handleTileClick = (index: number) => {
     if (gameState !== "INPUT") return;
+    
+    soundManagerRef.current?.init();
+    soundManagerRef.current?.playClick();
 
-    playClick();
     const newPlayerSequence = [...playerSequence, index];
     setPlayerSequence(newPlayerSequence);
 
@@ -164,9 +166,7 @@ export function PatternSpyGame() {
     }
 
     if (newPlayerSequence.length === sequence.length) {
-      playSuccess();
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 2000);
+      soundManagerRef.current?.playSuccess();
       setGameState("SHOWING"); // To disable grid immediately
       const newLevel = level + 1;
       setScore((prevScore) => prevScore + level * 10);
@@ -201,7 +201,6 @@ export function PatternSpyGame() {
 
   return (
     <>
-      {showConfetti && <Confetti recycle={false} numberOfPieces={200} />}
       <GameHeader level={level} score={score} gameState={gameState} onStart={handleStart} />
       <div className="w-full max-w-sm md:max-w-md">
         <GameGrid
