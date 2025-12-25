@@ -1,0 +1,67 @@
+/**
+ * Core Philosophy: This ruleset enforces a public read model for a game leaderboard.
+ * All users, authenticated or not, can view the leaderboard scores. To maintain
+ * data integrity and prevent abuse, only authenticated users are permitted to create
+ * new score entries.
+ *
+ * Data Structure: A single, flat collection `/leaderboard` is used to store all
+ * score entries. This simple structure is optimized for querying the highest scores.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: The entire `/leaderboard` collection is publicly readable
+ *   to allow anyone to view the high scores.
+ * - Authenticated Writes: Only signed-in users can submit new scores. This acts as
+ *   a basic spam prevention measure.
+ * - Immutability: Once a score is submitted, it cannot be updated or deleted. This
+ *   protects the integrity of the leaderboard. If a player gets a new high score,
+ *   they simply create a new entry.
+ *
+ * Denormalization for Authorization: Not applicable in this simple model as there
+ * are no complex ownership or relational checks required.
+ *
+ * Structural Segregation: Not necessary as the entire collection is public.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description
+     * Manages the public leaderboard. Anyone can read scores, but only
+     * authenticated users can submit new ones. Scores are immutable.
+     * @path
+     * /leaderboard/{leaderboardEntryId}
+     * @allow
+     * (get) Any user, signed-in or not, can read a specific score entry.
+     * @allow
+     * (create) An authenticated user (auth != null) can create a new score.
+     * @deny
+     * (create) A non-authenticated user (auth == null) cannot create a new score.
+     * @deny
+     * (update) Any user attempting to update an existing score will be denied.
+     * @principle
+     * Public Read with Authenticated-Only Create. Updates and deletes are disabled
+     * for data integrity.
+     */
+    match /leaderboard/{leaderboardEntryId} {
+      // READ: Anyone can read the list of scores or get a specific one.
+      allow get: if true;
+      allow list: if true;
+
+      // WRITE: Only authenticated users can create new scores.
+      // Scores are immutable and cannot be updated or deleted.
+      allow create: if isSignedIn();
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
