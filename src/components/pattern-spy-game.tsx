@@ -17,12 +17,26 @@ import { useFirebase } from "@/firebase";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useUser, initiateAnonymousSignIn, useAuth } from "@/firebase";
-
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SHOW_DURATION = 350;
 const PAUSE_DURATION = 150;
+
+const leaderboardFormSchema = z.object({
+    playerName: z.string().min(2, {
+        message: "Name must be at least 2 characters.",
+    }).max(50, {
+        message: "Name must not be longer than 50 characters.",
+    }),
+});
+
 
 export function PatternSpyGame() {
   const [level, setLevel] = useState(1);
@@ -33,11 +47,19 @@ export function PatternSpyGame() {
   const [activeTile, setActiveTile] = useState<number | null>(null);
   const [feedbackTile, setFeedbackTile] = useState<{ index: number; correct: boolean } | null>(null);
   const [isClient, setIsClient] = useState(false);
+  const [scoreSaved, setScoreSaved] = useState(false);
 
   const { firestore } = useFirebase();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
 
+
+  const form = useForm<z.infer<typeof leaderboardFormSchema>>({
+    resolver: zodResolver(leaderboardFormSchema),
+    defaultValues: {
+      playerName: "",
+    },
+  })
 
   useEffect(() => {
     setIsClient(true);
@@ -48,14 +70,15 @@ export function PatternSpyGame() {
 
   const gridSize = Math.min(6, Math.floor((level - 1) / 3) + 3);
 
-  const saveScore = useCallback(async () => {
+  const saveScore = useCallback(async (playerName: string) => {
     if (firestore && user) {
         const leaderboardCol = collection(firestore, 'leaderboard');
         addDocumentNonBlocking(leaderboardCol, {
-            playerName: user.isAnonymous ? 'Anonymous' : user.displayName || 'Player',
+            playerName: playerName,
             score: score,
             timestamp: serverTimestamp(),
         });
+        setScoreSaved(true);
     }
   }, [firestore, score, user]);
 
@@ -87,8 +110,18 @@ export function PatternSpyGame() {
     setLevel(startLevel);
     setScore(0);
     setPlayerSequence([]);
+    setScoreSaved(false);
+    form.reset();
     showSequence(startLevel);
-  }, [showSequence]);
+  }, [showSequence, form]);
+
+  const handleGameOver = useCallback(() => {
+    setGameState("GAME_OVER");
+  }, []);
+
+  function onSubmit(values: z.infer<typeof leaderboardFormSchema>) {
+    saveScore(values.playerName);
+  }
 
   const handleTileClick = (index: number) => {
     if (gameState !== "INPUT") return;
@@ -102,8 +135,7 @@ export function PatternSpyGame() {
     setTimeout(() => setFeedbackTile(null), 300);
 
     if (!isCorrect) {
-      setGameState("GAME_OVER");
-      saveScore();
+      handleGameOver();
       return;
     }
 
@@ -151,12 +183,38 @@ export function PatternSpyGame() {
           <AlertDialogHeader>
             <AlertDialogTitle>Game Over</AlertDialogTitle>
             <AlertDialogDescription>
-              You made a mistake! Your final score is {score}.
+              Your final score is {score}. Enter your name to save it to the leaderboard.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleStart}>Play Again</AlertDialogAction>
-          </AlertDialogFooter>
+          {!scoreSaved ? (
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                        control={form.control}
+                        name="playerName"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Player Name</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="Enter your name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <AlertDialogFooter>
+                        <Button type="submit">Save Score</Button>
+                    </AlertDialogFooter>
+                </form>
+            </Form>
+          ) : (
+            <div className="text-center">
+                <p className="text-primary font-semibold mb-4">Your score has been saved!</p>
+                <AlertDialogFooter>
+                    <AlertDialogAction onClick={handleStart}>Play Again</AlertDialogAction>
+                </AlertDialogFooter>
+            </div>
+          )}
         </AlertDialogContent>
       </AlertDialog>
     </>
