@@ -1,0 +1,138 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { GameHeader } from "./game-header";
+import { GameGrid } from "./game-grid";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "./ui/skeleton";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const SHOW_DURATION = 350;
+const PAUSE_DURATION = 150;
+
+export function PatternSpyGame() {
+  const [level, setLevel] = useState(1);
+  const [score, setScore] = useState(0);
+  const [gameState, setGameState] = useState<"IDLE" | "SHOWING" | "INPUT" | "GAME_OVER">("IDLE");
+  const [sequence, setSequence] = useState<number[]>([]);
+  const [playerSequence, setPlayerSequence] = useState<number[]>([]);
+  const [activeTile, setActiveTile] = useState<number | null>(null);
+  const [feedbackTile, setFeedbackTile] = useState<{ index: number; correct: boolean } | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  const gridSize = Math.min(6, Math.floor((level - 1) / 3) + 3);
+
+  const showSequence = useCallback(async (currentLevel: number) => {
+    const currentGridSize = Math.min(6, Math.floor((currentLevel - 1) / 3) + 3);
+    const currentSequenceLength = currentLevel + 2;
+
+    setGameState("SHOWING");
+    await sleep(500);
+
+    const newSequence: number[] = [];
+    for (let i = 0; i < currentSequenceLength; i++) {
+      newSequence.push(Math.floor(Math.random() * (currentGridSize * currentGridSize)));
+    }
+    setSequence(newSequence);
+
+    for (const tileIndex of newSequence) {
+      setActiveTile(tileIndex);
+      await sleep(SHOW_DURATION);
+      setActiveTile(null);
+      await sleep(PAUSE_DURATION);
+    }
+    setGameState("INPUT");
+  }, []);
+
+  const handleStart = useCallback(() => {
+    const startLevel = 1;
+    setLevel(startLevel);
+    setScore(0);
+    setPlayerSequence([]);
+    showSequence(startLevel);
+  }, [showSequence]);
+
+  const handleTileClick = (index: number) => {
+    if (gameState !== "INPUT") return;
+
+    const newPlayerSequence = [...playerSequence, index];
+    setPlayerSequence(newPlayerSequence);
+
+    const isCorrect = sequence[newPlayerSequence.length - 1] === index;
+
+    setFeedbackTile({ index, correct: isCorrect });
+    setTimeout(() => setFeedbackTile(null), 300);
+
+    if (!isCorrect) {
+      setGameState("GAME_OVER");
+      return;
+    }
+
+    if (newPlayerSequence.length === sequence.length) {
+      setGameState("SHOWING"); // To disable grid immediately
+      const newLevel = level + 1;
+      setScore((prevScore) => prevScore + level * 10);
+      setLevel(newLevel);
+      setPlayerSequence([]);
+      setTimeout(() => {
+        showSequence(newLevel);
+      }, 1000);
+    }
+  };
+
+  if (!isClient) {
+    return (
+        <div className="flex flex-col items-center gap-6 w-full max-w-sm md:max-w-md">
+            <Skeleton className="h-10 w-48" />
+            <div className="w-full flex justify-around items-center p-3 rounded-lg">
+                <Skeleton className="h-12 w-16" />
+                <Skeleton className="h-12 w-16" />
+            </div>
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="aspect-square w-full rounded-lg" />
+        </div>
+    );
+  }
+
+  return (
+    <>
+      <GameHeader level={level} score={score} gameState={gameState} onStart={handleStart} />
+      <div className="w-full max-w-sm md:max-w-md">
+        <GameGrid
+          gridSize={gridSize}
+          onTileClick={handleTileClick}
+          activeTile={activeTile}
+          feedbackTile={feedbackTile}
+          disabled={gameState !== "INPUT"}
+        />
+      </div>
+
+      <AlertDialog open={gameState === "GAME_OVER"}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Game Over</AlertDialogTitle>
+            <AlertDialogDescription>
+              You made a mistake! Your final score is {score}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleStart}>Play Again</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
