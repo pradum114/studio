@@ -76,4 +76,25 @@ export class SoundManager {
     osc1.stop(now + 0.5);
     osc2.stop(now + 0.5);
   }
+
+  playStartGame() {
+    if (!this.audioContext) return;
+    const now = this.audioContext.currentTime;
+    const osc = this.audioContext.createOscillator();
+    const gainNode = this.audioContext.createGain();
+
+    osc.type = 'sawtooth';
+    gainNode.gain.setValueAtTime(0.001, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.3, now + 0.05);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+    osc.frequency.setValueAtTime(200, now);
+    osc.frequency.exponentialRampToValueAtTime(1000, now + 0.2);
+
+    osc.connect(gainNode);
+    gainNode.connect(this.audioContext.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
 }

@@ -122,6 +122,7 @@ export function PatternSpyGame() {
 
   const handleStart = useCallback(() => {
     soundManagerRef.current?.init();
+    soundManagerRef.current?.playStartGame();
     const startLevel = 1;
     setLevel(startLevel);
     setScore(0);
