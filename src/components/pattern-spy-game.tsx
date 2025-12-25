@@ -53,6 +53,7 @@ export function PatternSpyGame() {
   const [isClient, setIsClient] = useState(false);
   const [scoreSaved, setScoreSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [playerName, setPlayerName] = useState<string | null>(null);
 
 
   const { firestore } = useFirebase();
@@ -76,15 +77,20 @@ export function PatternSpyGame() {
     if (!isUserLoading && !user) {
         initiateAnonymousSignIn(auth);
     }
-  }, [isUserLoading, user, auth]);
+    const storedName = localStorage.getItem("playerName");
+    if (storedName) {
+        setPlayerName(storedName);
+        form.setValue("playerName", storedName);
+    }
+  }, [isUserLoading, user, auth, form]);
 
   const gridSize = Math.min(6, Math.floor((level - 1) / 3) + 3);
 
-  const saveScore = useCallback(async (playerName: string) => {
-    if (firestore && user) {
+  const saveScore = useCallback((name: string) => {
+    if (firestore && user && score > 0) {
         const leaderboardCol = collection(firestore, 'leaderboard');
         addDocumentNonBlocking(leaderboardCol, {
-            playerName: playerName,
+            playerName: name,
             score: score,
             timestamp: serverTimestamp(),
         });
@@ -121,17 +127,23 @@ export function PatternSpyGame() {
     setScore(0);
     setPlayerSequence([]);
     setScoreSaved(false);
-    form.reset();
     showSequence(startLevel);
-  }, [showSequence, form]);
+  }, [showSequence]);
 
   const handleGameOver = useCallback(() => {
     playFail();
     setGameState("GAME_OVER");
-  }, [playFail]);
+    const storedName = localStorage.getItem('playerName');
+    if (storedName) {
+      saveScore(storedName);
+    }
+  }, [playFail, saveScore]);
 
   function onSubmit(values: z.infer<typeof leaderboardFormSchema>) {
-    saveScore(values.playerName);
+    const name = values.playerName;
+    localStorage.setItem("playerName", name);
+    setPlayerName(name);
+    saveScore(name);
   }
 
   const handleTileClick = (index: number) => {
@@ -164,6 +176,13 @@ export function PatternSpyGame() {
         showSequence(newLevel);
       }, 1000);
     }
+  };
+  
+  const handleChangeName = () => {
+    localStorage.removeItem("playerName");
+    setPlayerName(null);
+    setScoreSaved(false); // Allow showing the form again
+    form.reset();
   };
 
   if (!isClient) {
@@ -199,10 +218,18 @@ export function PatternSpyGame() {
           <AlertDialogHeader>
             <AlertDialogTitle>Game Over</AlertDialogTitle>
             <AlertDialogDescription>
-              Your final score is {score}. Enter your name to save it to the leaderboard.
+              Your final score is {score}.
+              {playerName ? "" : " Enter your name to save it to the leaderboard."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {!scoreSaved ? (
+          {playerName || scoreSaved ? (
+             <div className="text-center">
+                <p className="text-primary font-semibold mb-4">Your score has been saved!</p>
+                <AlertDialogFooter>
+                    <AlertDialogAction onClick={handleStart}>Play Again</AlertDialogAction>
+                </AlertDialogFooter>
+            </div>
+          ) : (
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
@@ -223,16 +250,17 @@ export function PatternSpyGame() {
                     </AlertDialogFooter>
                 </form>
             </Form>
-          ) : (
-            <div className="text-center">
-                <p className="text-primary font-semibold mb-4">Your score has been saved!</p>
-                <AlertDialogFooter>
-                    <AlertDialogAction onClick={handleStart}>Play Again</AlertDialogAction>
-                </AlertDialogFooter>
-            </div>
           )}
         </AlertDialogContent>
       </AlertDialog>
+      {playerName && (
+        <div className="mt-4 text-center">
+            <p className="text-sm text-muted-foreground">Playing as: <span className="font-semibold text-foreground">{playerName}</span></p>
+            <Button variant="link" onClick={handleChangeName} className="p-0 h-auto text-xs">
+                Change Name
+            </Button>
+        </div>
+      )}
     </>
   );
 }
