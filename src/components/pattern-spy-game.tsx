@@ -109,7 +109,7 @@ export function PatternSpyGame() {
     const availableTiles = Array.from({ length: currentGridSize * currentGridSize }, (_, i) => i);
     
     for (let i = 0; i < currentSequenceLength; i++) {
-        if(availableTiles.length === 0) break; // Should not happen with current logic
+        if(availableTiles.length === 0) break; 
         const randomIndex = Math.floor(Math.random() * availableTiles.length);
         const selectedTile = availableTiles.splice(randomIndex, 1)[0];
         newSequence.push(selectedTile);
@@ -157,6 +157,8 @@ export function PatternSpyGame() {
     
     soundManagerRef.current?.init();
     soundManagerRef.current?.playClick();
+    
+    console.log("Pattern:", sequence, "Clicked:", index);
 
     const newPlayerSequence = [...playerSequence, index];
     setPlayerSequence(newPlayerSequence);
